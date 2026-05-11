@@ -9,12 +9,14 @@ const PLAYER = {
   maxHealth: 100,
 };
 const ENEMY = {
-  radius: 0.5,
+  radius: 0.52,
   height: 1.75,
   moveSpeed: 4.2,
   maxHealth: 100,
   shootCooldown: 0.85,
   aimJitter: 0.06,
+  /** World Y offset from ground for weapon / LOS origin */
+  shootEyeY: 1.56,
 };
 const BULLET = {
   speed: 42,
@@ -147,30 +149,100 @@ for (const [px, py, pz] of pillarPositions) {
 }
 
 const enemyGroup = new THREE.Group();
-const enemyBody = new THREE.Mesh(
-  new THREE.CapsuleGeometry(ENEMY.radius * 0.85, ENEMY.height - ENEMY.radius * 2, 6, 12),
-  new THREE.MeshStandardMaterial({
-    color: 0xc44d3d,
-    roughness: 0.45,
-    metalness: 0.15,
-  })
+
+const matArmor = new THREE.MeshStandardMaterial({
+  color: 0x1a1216,
+  roughness: 0.52,
+  metalness: 0.42,
+});
+const matArmorPlate = new THREE.MeshStandardMaterial({
+  color: 0x2c1820,
+  roughness: 0.45,
+  metalness: 0.48,
+});
+const matCrimson = new THREE.MeshStandardMaterial({
+  color: 0x5c1018,
+  roughness: 0.42,
+  metalness: 0.38,
+});
+const matDarkMetal = new THREE.MeshStandardMaterial({
+  color: 0x14141c,
+  roughness: 0.38,
+  metalness: 0.78,
+});
+const matGlowRed = new THREE.MeshStandardMaterial({
+  color: 0xff1a0a,
+  emissive: 0xff2200,
+  emissiveIntensity: 1.35,
+  roughness: 0.32,
+  metalness: 0.25,
+});
+const matGlowCore = new THREE.MeshStandardMaterial({
+  color: 0x330500,
+  emissive: 0x881100,
+  emissiveIntensity: 0.55,
+  roughness: 0.48,
+  metalness: 0.35,
+});
+
+function addEnemyPart(geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) {
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(x, y, z);
+  mesh.rotation.set(rx, ry, rz);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  enemyGroup.add(mesh);
+  return mesh;
+}
+
+const legGeo = new THREE.CylinderGeometry(0.15, 0.11, 0.74, 8);
+addEnemyPart(legGeo, matArmor, -0.2, 0.37, 0.04, 0.14, 0, -0.07);
+addEnemyPart(legGeo, matArmor, 0.2, 0.37, 0.04, 0.14, 0, 0.07);
+
+addEnemyPart(new THREE.BoxGeometry(0.54, 0.24, 0.38), matArmorPlate, 0, 0.84, 0);
+
+addEnemyPart(new THREE.BoxGeometry(0.9, 0.6, 0.52), matArmorPlate, 0, 1.2, -0.02);
+
+addEnemyPart(new THREE.SphereGeometry(0.1, 10, 8), matGlowCore, 0, 1.22, 0.29);
+
+addEnemyPart(new THREE.BoxGeometry(0.3, 0.22, 0.36), matCrimson, -0.54, 1.36, -0.04, 0, 0, 0.1);
+addEnemyPart(new THREE.BoxGeometry(0.3, 0.22, 0.36), matCrimson, 0.54, 1.36, -0.04, 0, 0, -0.1);
+
+const spikeGeo = new THREE.ConeGeometry(0.1, 0.4, 5);
+addEnemyPart(spikeGeo, matDarkMetal, -0.56, 1.54, -0.02, 0, 0, -0.35);
+addEnemyPart(spikeGeo, matDarkMetal, 0.56, 1.54, -0.02, 0, 0, 0.35);
+
+addEnemyPart(new THREE.BoxGeometry(0.44, 0.4, 0.46), matArmor, 0, 1.54, 0.04);
+
+addEnemyPart(new THREE.BoxGeometry(0.13, 0.05, 0.05), matGlowRed, -0.12, 1.56, 0.25);
+addEnemyPart(new THREE.BoxGeometry(0.13, 0.05, 0.05), matGlowRed, 0.12, 1.56, 0.25);
+
+addEnemyPart(new THREE.BoxGeometry(0.46, 0.1, 0.22), matDarkMetal, 0, 1.64, 0.1, 0.22, 0, 0);
+
+addEnemyPart(new THREE.ConeGeometry(0.065, 0.24, 5), matCrimson, -0.17, 1.82, 0.02, 0.42, 0, 0.28);
+addEnemyPart(new THREE.ConeGeometry(0.065, 0.24, 5), matCrimson, 0.17, 1.82, 0.02, 0.42, 0, -0.28);
+
+addEnemyPart(new THREE.BoxGeometry(0.34, 0.1, 0.24), matDarkMetal, 0, 1.4, 0.2);
+
+addEnemyPart(new THREE.BoxGeometry(0.24, 0.3, 0.28), matArmorPlate, 0.6, 1.12, 0.08);
+addEnemyPart(
+  new THREE.CylinderGeometry(0.08, 0.06, 0.48, 8),
+  matDarkMetal,
+  0.6,
+  1.06,
+  0.34,
+  Math.PI / 2,
+  0,
+  0
 );
-enemyBody.position.y = ENEMY.height / 2;
-enemyBody.castShadow = true;
-enemyGroup.add(enemyBody);
-const enemyVisor = new THREE.Mesh(
-  new THREE.BoxGeometry(0.55, 0.22, 0.12),
-  new THREE.MeshStandardMaterial({
-    color: 0x111820,
-    emissive: 0x224466,
-    emissiveIntensity: 0.6,
-    roughness: 0.3,
-    metalness: 0.5,
-  })
-);
-enemyVisor.position.set(0, ENEMY.height * 0.72, ENEMY.radius * 0.9);
-enemyVisor.castShadow = true;
-enemyGroup.add(enemyVisor);
+
+addEnemyPart(new THREE.BoxGeometry(0.38, 0.55, 0.22), matCrimson, 0, 1.22, -0.34);
+addEnemyPart(new THREE.CylinderGeometry(0.055, 0.055, 0.07, 8), matGlowCore, -0.1, 1.38, -0.45);
+addEnemyPart(new THREE.CylinderGeometry(0.055, 0.055, 0.07, 8), matGlowCore, 0.1, 1.14, -0.45);
+
+addEnemyPart(new THREE.CylinderGeometry(0.022, 0.022, 0.38, 6), matDarkMetal, -0.3, 1.9, -0.14);
+addEnemyPart(new THREE.SphereGeometry(0.048, 8, 6), matGlowRed, -0.3, 2.1, -0.14);
+
 scene.add(enemyGroup);
 
 const raycaster = new THREE.Raycaster();
@@ -287,7 +359,7 @@ function tryEnemyShoot() {
   tmpV.y = 0;
   tmpV.normalize();
 
-  const eye = enemyPos.clone().add(new THREE.Vector3(0, ENEMY.height * 0.72, 0));
+  const eye = enemyPos.clone().add(new THREE.Vector3(0, ENEMY.shootEyeY, 0));
   const aim = tmpV.clone();
   if (lineHitsCollider(eye, aim, dist)) return;
 
