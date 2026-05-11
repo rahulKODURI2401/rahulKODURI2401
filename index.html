@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Arena FPS — vs AI</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="hud">
+      <div id="health-row">
+        <span>You</span>
+        <div class="bar"><div id="player-health" class="fill player"></div></div>
+        <span id="enemy-label">Bot</span>
+        <div class="bar"><div id="enemy-health" class="fill enemy"></div></div>
+      </div>
+      <p id="hint">Arrows: move &amp; turn · Space: shoot · Click game to focus</p>
+    </div>
+    <div id="crosshair"></div>
+    <div id="overlay" class="hidden">
+      <h1 id="overlay-title"></h1>
+      <p id="overlay-msg"></p>
+      <button type="button" id="restart">Play again</button>
+    </div>
+    <canvas id="c"></canvas>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+        }
+      }
+    </script>
+    <script type="module" src="game.js"></script>
+  </body>
+</html>
